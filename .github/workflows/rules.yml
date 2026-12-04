@@ -1,0 +1,59 @@
+# sre-lab: Prometheus rules and fragments for fedora's Prometheus (ADR 0008)
+#   Every rule file passes
+#   `promtool check rules`; the unit tests in prometheus/rules/tests pass; the scrape fragments
+#   and the Blackbox config load with the same tool versions that run on fedora; Alertmanager's
+#   config passes amtool and routes every alert class to the intended receiver.
+#   fedora's Prometheus auto-updates (ADR 0008): bump PROMETHEUS_IMAGE when it does, so these
+#   checks keep testing the version that actually evaluates the rules.
+name: rules
+
+on:
+  pull_request:   # every PR: these checks are required on main
+  push:
+    branches: [main]
+    paths:
+      - 'prometheus/**'
+      - '.github/workflows/rules.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PROMETHEUS_IMAGE: quay.io/prometheus/prometheus:v3.16.0@sha256:9332054523223e2ddc18d8101799d54a4a8d823b030c53216f063a6c117773cd
+  BLACKBOX_IMAGE: quay.io/prometheus/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+  ALERTMANAGER_IMAGE: quay.io/prometheus/alertmanager:v0.34.2@sha256:39d8bb3966c694a124428a3a88fbcffd40bd069129ecd47c059f8a3f17c55f3b
+
+jobs:
+  rules:
+    name: rules and fragments
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: promtool check rules
+        run: |
+          docker run --rm -v "$PWD/prometheus:/p:ro" --entrypoint promtool "$PROMETHEUS_IMAGE" \
+            check rules $(cd prometheus && find rules -name '*.yml' -not -path '*/tests/*' -printf '/p/%p ')
+
+      - name: promtool test rules (what pages, what tickets, what stays quiet)
+        run: |
+          docker run --rm -v "$PWD/prometheus:/p:ro" -w /p/rules/tests --entrypoint promtool "$PROMETHEUS_IMAGE" \
+            test rules $(cd prometheus/rules/tests && ls *_test.yml)
+
+      - name: Scrape fragments load (as included on fedora via scrape_config_files)
+        run: |
+          mkdir -p "$RUNNER_TEMP/cfg/frag" && cp prometheus/scrape/*.yml "$RUNNER_TEMP/cfg/frag/"
+          printf 'global: {scrape_interval: 30s}\nscrape_config_files: [/cfg/frag/*.yml]\n' > "$RUNNER_TEMP/cfg/prometheus.yml"
+          chmod -R a+rX "$RUNNER_TEMP/cfg"
+          docker run --rm -v "$RUNNER_TEMP/cfg:/cfg:ro" --entrypoint promtool "$PROMETHEUS_IMAGE" check config /cfg/prometheus.yml
+
+      - name: Blackbox config loads
+        run: |
+          docker run --rm -v "$PWD/prometheus/blackbox.yml:/etc/bb.yml:ro" \
+            "$BLACKBOX_IMAGE" --config.file=/etc/bb.yml --config.check
+
+      - name: Alertmanager config and routing (which alert reaches which receiver)
+        run: |
+          AMTOOL="docker run --rm -v $PWD/prometheus/alertmanager.yml:/c.yml:ro --entrypoint amtool $ALERTMANAGER_IMAGE" \
+            prometheus/alertmanager-test.sh /c.yml

@@ -1,0 +1,4 @@
+# Rendered from: terraform -chdir=terraform/envs/lab output -raw known_hosts (ADR 0011). Do not edit.
+k3s-agent-1.lab.example,192.0.2.41 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINb76jkoetnuLNASpGwfz7zwWXjlSXrq5x8IqDt48GCq
+k3s-agent-2.lab.example,192.0.2.42 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJFtoYlwn7H0fUuW6aIuS2cf1IwJi6z3uDtwczIa8Ymh
+k3s-server-1.lab.example,192.0.2.40 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAofC59uELikV1R9sfP/0WUGLq0fqqV3/+mVK5D6tTBH
