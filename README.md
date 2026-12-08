@@ -5,6 +5,7 @@ Terraform with locked remote state and policy-as-code, CI/CD with approval gates
 SLO burn-rate alerting with real on-call, and offsite backups proven by a timed disaster-recovery drill.
 
 [![rules](https://github.com/NoelLucasIO/sre-lab/actions/workflows/rules.yml/badge.svg)](.github/workflows/rules.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/NoelLucasIO/sre-lab/badge)](https://scorecard.dev/viewer/?uri=github.com/NoelLucasIO/sre-lab)
 ![Terraform](https://img.shields.io/badge/Terraform-libvirt%20%7C%20AWS%20%7C%20Grafana-7B42BC)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
